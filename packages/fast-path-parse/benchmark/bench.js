@@ -6,6 +6,9 @@ import fastPathParseCompile from '../src/aot/parse.js';
 import fastPathMatch from '../src/runtime/match.js';
 import fastPathParse from '../src/runtime/parse.js';
 
+// path-to-regexp v8+ requires named wildcards (`/*name`)
+const toPathToRegExp = (path) => path.replace(/\/\*$/, '/*wildcard');
+
 const modes = [
   {
     complexity: 'zero',
@@ -32,7 +35,7 @@ const modes = [
 for (const { path, complexity, validate } of modes) {
   const aotMatch = fastPathMatchCompile(path);
   const runtimeMatch = fastPathMatch(path);
-  const $pathToRegExpMatch = pathToRegExpMatch(path);
+  const $pathToRegExpMatch = pathToRegExpMatch(toPathToRegExp(path));
 
   // Suite
   suite(
@@ -52,7 +55,7 @@ for (const { path, complexity, validate } of modes) {
 
   const aotParse = fastPathParseCompile(path);
   const runtimeParse = fastPathParse(path);
-  const $pathToRegExpParse = pathToRegExpMatch(path);
+  const $pathToRegExpParse = pathToRegExpMatch(toPathToRegExp(path));
   const tree = pathToTree();
   tree.add(path, 2);
 
