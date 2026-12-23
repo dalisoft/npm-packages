@@ -5,7 +5,7 @@ import fppParseR from 'fast-path-parse/runtime/parse';
 import FindMyWay from 'find-my-way';
 import { RegExpRouter } from 'hono/router/reg-exp-router';
 import { TrieRouter } from 'hono/router/trie-router';
-import { bench, describe } from 'vitest';
+import { test } from 'vitest';
 import { FastTree } from '../../fast-tree.ts';
 import { CallbackNode, RootNode } from '../../nodes.js';
 import { Wired } from '../../wired.js';
@@ -55,40 +55,29 @@ const routerBound = router.bind('GET', { normalize: 'raw' });
 const routerParams = {};
 
 // Suite
-describe(`parse [${complexity}]`, () => {
-  bench('fast-tree', () => fastTree.parse('GET', validate), config);
-  bench('fast-node-parse', () => root.parse(validate), config);
-  bench(
-    'fast-node-router',
-    () => routerBound.parse(validate, routerParams),
-    config
-  );
-  bench(
-    'fast-path-parse[-runtime]',
-    () => fastPathParseParseRuntime(validate),
-    config
-  );
-  bench('fast-path-parse[-aot]', () => fastPathParseParseAoT(validate), config);
-  bench(
-    'hono-regex-match',
-    () => {
+test(`parse [${complexity}]`, async ({ bench }) => {
+  await bench.compare(
+    bench('fast-tree', () => fastTree.parse('GET', validate)),
+    bench('fast-node-parse', () => root.parse(validate)),
+    bench('fast-node-router', () => routerBound.parse(validate, routerParams)),
+    bench('fast-path-parse[-runtime]', () =>
+      fastPathParseParseRuntime(validate)
+    ),
+    bench('fast-path-parse[-aot]', () => fastPathParseParseAoT(validate)),
+    bench('hono-regex-match', () => {
       const [res] = honoRouteRegEx.match('GET', validate);
       const params = res[0][1];
 
       return params;
-    },
-    config
-  );
-  bench(
-    'hono-trie-match',
-    () => {
+    }),
+    bench('hono-trie-match', () => {
       const [res] = honoTrieRoute.match('GET', validate);
       const params = res[0][1];
 
       return params;
-    },
+    }),
+    bench('find-my-way', () => route.find('GET', validate)),
+    bench('extreme-router', () => extreme.match(validate)?.params),
     config
   );
-  bench('find-my-way', () => route.find('GET', validate), config);
-  bench('extreme-router', () => extreme.match(validate)?.params, config);
 });

@@ -4,7 +4,7 @@ import fppMatchR from 'fast-path-parse/runtime/match';
 import FindMyWay from 'find-my-way';
 import { RegExpRouter } from 'hono/router/reg-exp-router';
 import { TrieRouter } from 'hono/router/trie-router';
-import { bench, describe } from 'vitest';
+import { test } from 'vitest';
 import { Node as BeforeNode } from '../../.backup/src/node.js';
 import { Node as AfterNode } from '../../src/node/node.js';
 import { FastTree } from '../fast-tree.ts';
@@ -122,130 +122,89 @@ for (const current of [staticCase, paramCase, paramMediumCase]) {
       : createNodeRoute(AfterNode, current.path);
   const competitors = createCompetitors(current.path);
 
-  describe(`node before/after match [${current.name}]`, () => {
-    bench(
-      'fast-node-parse-before',
-      () => before.match(current.validate),
-      config
-    );
-    bench('fast-node-parse-after', () => after.match(current.validate), config);
-    bench(
-      'fast-tree',
-      () => competitors.fastTree.match('GET', current.validate),
-      config
-    );
-    bench(
-      'fast-path-parse[-runtime]',
-      () => competitors.fastPathParseMatchRuntime(current.validate),
-      config
-    );
-    bench(
-      'fast-path-parse[-aot]',
-      () => competitors.fastPathParseMatchAoT(current.validate),
-      config
-    );
-    bench(
-      'hono-regex-match',
-      () => competitors.honoRouteRegEx.match('GET', current.validate),
-      config
-    );
-    bench(
-      'hono-trie-match',
-      () => competitors.honoTrieRoute.match('GET', current.validate),
-      config
-    );
-    bench(
-      'find-my-way',
-      () => competitors.route.find('GET', current.validate),
-      config
-    );
-    bench(
-      'extreme-router',
-      () => competitors.extreme.match(current.validate),
+  test(`node before/after match [${current.name}]`, async ({ bench }) => {
+    await bench.compare(
+      bench('fast-node-parse-before', () => before.match(current.validate)),
+      bench('fast-node-parse-after', () => after.match(current.validate)),
+      bench('fast-tree', () =>
+        competitors.fastTree.match('GET', current.validate)
+      ),
+      bench('fast-path-parse[-runtime]', () =>
+        competitors.fastPathParseMatchRuntime(current.validate)
+      ),
+      bench('fast-path-parse[-aot]', () =>
+        competitors.fastPathParseMatchAoT(current.validate)
+      ),
+      bench('hono-regex-match', () =>
+        competitors.honoRouteRegEx.match('GET', current.validate)
+      ),
+      bench('hono-trie-match', () =>
+        competitors.honoTrieRoute.match('GET', current.validate)
+      ),
+      bench('find-my-way', () =>
+        competitors.route.find('GET', current.validate)
+      ),
+      bench('extreme-router', () =>
+        competitors.extreme.match(current.validate)
+      ),
       config
     );
   });
 
-  describe(`node before/after parse [${current.name}]`, () => {
-    bench(
-      'fast-node-parse-before',
-      () => before.parse(current.validate),
-      config
-    );
-    bench('fast-node-parse-after', () => after.parse(current.validate), config);
-    bench(
-      'fast-tree',
-      () => competitors.fastTree.parse('GET', current.validate),
-      config
-    );
-    bench(
-      'hono-regex-match',
-      () => competitors.honoRouteRegEx.match('GET', current.validate),
-      config
-    );
-    bench(
-      'hono-trie-match',
-      () => competitors.honoTrieRoute.match('GET', current.validate),
-      config
-    );
-    bench(
-      'extreme-router',
-      () => competitors.extreme.match(current.validate)?.params,
+  test(`node before/after parse [${current.name}]`, async ({ bench }) => {
+    await bench.compare(
+      bench('fast-node-parse-before', () => before.parse(current.validate)),
+      bench('fast-node-parse-after', () => after.parse(current.validate)),
+      bench('fast-tree', () =>
+        competitors.fastTree.parse('GET', current.validate)
+      ),
+      bench('hono-regex-match', () =>
+        competitors.honoRouteRegEx.match('GET', current.validate)
+      ),
+      bench('hono-trie-match', () =>
+        competitors.honoTrieRoute.match('GET', current.validate)
+      ),
+      bench(
+        'extreme-router',
+        () => competitors.extreme.match(current.validate)?.params
+      ),
       config
     );
   });
 
-  describe(`node before/after lookup [${current.name}]`, () => {
-    bench(
-      'fast-node-parse-before',
-      () => before.lookup('GET', current.validate),
-      config
-    );
-    bench(
-      'fast-node-parse-after',
-      () => after.lookup('GET', current.validate),
-      config
-    );
-    bench(
-      'fast-tree',
-      () => competitors.fastTree.lookup('GET', current.validate),
-      config
-    );
-    bench(
-      'hono-regex-match',
-      () => {
+  test(`node before/after lookup [${current.name}]`, async ({ bench }) => {
+    await bench.compare(
+      bench('fast-node-parse-before', () =>
+        before.lookup('GET', current.validate)
+      ),
+      bench('fast-node-parse-after', () =>
+        after.lookup('GET', current.validate)
+      ),
+      bench('fast-tree', () =>
+        competitors.fastTree.lookup('GET', current.validate)
+      ),
+      bench('hono-regex-match', () => {
         const [res] = competitors.honoRouteRegEx.match('GET', current.validate);
         const [callback, params] = res[0];
 
         return callback(params);
-      },
-      config
-    );
-    bench(
-      'hono-trie-match',
-      () => {
+      }),
+      bench('hono-trie-match', () => {
         const [res] = competitors.honoTrieRoute.match('GET', current.validate);
         const [callback, params] = res[0];
 
         return callback(params);
-      },
-      config
-    );
-    bench(
-      'find-my-way',
-      () =>
-        competitors.route.lookup({ method: 'GET', url: current.validate }, {}),
-      config
-    );
-    bench(
-      'extreme-router',
-      () => {
+      }),
+      bench('find-my-way', () =>
+        competitors.route.lookup({ method: 'GET', url: current.validate }, {})
+      ),
+      bench('extreme-router', () => {
         const { handler: routeHandler, params } = competitors.extreme.match(
           current.validate
         );
 
         return routeHandler(params);
-      },
+      }),
       config
     );
   });

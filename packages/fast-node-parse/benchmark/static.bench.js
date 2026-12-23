@@ -10,7 +10,7 @@ import FindMyWay from 'find-my-way';
 import { RegExpRouter } from 'hono/router/reg-exp-router';
 import { SmartRouter } from 'hono/router/smart-router';
 import { TrieRouter } from 'hono/router/trie-router';
-import { bench, describe } from 'vitest';
+import { test } from 'vitest';
 import { MixedTree, NodeTree } from '../src/node-vtree-2';
 import { CallbackNode, RootNode } from './nodes.js';
 import { Wired } from './wired.js';
@@ -19,7 +19,7 @@ import { Wired } from './wired.js';
  * DO NOT TOUCH
  * THIS IS TESTING CONSTANT
  */
-/** @type {import('vitest').BenchOptions} */
+/** @type {import('vitest').BenchRunOptions} */
 const globalBenchConfig = {
   iterations: 1_000_000,
   now: process.now,
@@ -110,54 +110,56 @@ for (const { path, complexity, validate } of modes) {
   wire.add('GET', path, callback);
   extreme.register(path).handler = callback;
 
-  describe(`initialize [${complexity}]`, () => {
-    bench('fast-node-parse:beta', () => {
-      new NodeTree().insert(path, callback);
-    });
-    bench('fast-node-parse:beta [mixed]', () => {
-      new MixedTree().insert(path, callback);
-    });
-    bench('find-my-way', () => {
-      FindMyWay({
-        defaultRoute() {
-          return false;
-        }
-      }).on('GET', path, () => callback);
-    });
-    bench('hono-smart-match', () => {
-      new SmartRouter({
-        routers: [new RegExpRouter(), new TrieRouter()]
-      }).add('GET', path, makeHonoStoredHandler('GET', path, callback));
-    });
-    bench('hono-regex-match', () => {
-      new RegExpRouter().add(
-        'GET',
-        path,
-        makeHonoStoredHandler('GET', path, callback)
-      );
-    });
-    bench('hono-trie-match', () => {
-      new TrieRouter().add(
-        'GET',
-        path,
-        makeHonoStoredHandler('GET', path, callback)
-      );
-    });
-    /* bench('wired', () => {
+  test(`initialize [${complexity}]`, async ({ bench }) => {
+    await bench.compare(
+      bench('fast-node-parse:beta', () => {
+        new NodeTree().insert(path, callback);
+      }),
+      bench('fast-node-parse:beta [mixed]', () => {
+        new MixedTree().insert(path, callback);
+      }),
+      bench('find-my-way', () => {
+        FindMyWay({
+          defaultRoute() {
+            return false;
+          }
+        }).on('GET', path, () => callback);
+      }),
+      bench('hono-smart-match', () => {
+        new SmartRouter({
+          routers: [new RegExpRouter(), new TrieRouter()]
+        }).add('GET', path, makeHonoStoredHandler('GET', path, callback));
+      }),
+      bench('hono-regex-match', () => {
+        new RegExpRouter().add(
+          'GET',
+          path,
+          makeHonoStoredHandler('GET', path, callback)
+        );
+      }),
+      bench('hono-trie-match', () => {
+        new TrieRouter().add(
+          'GET',
+          path,
+          makeHonoStoredHandler('GET', path, callback)
+        );
+      }),
+      /* bench('wired', () => {
       new Wired().add('GET', path, callback);
     }); */
-    bench('extreme-router', () => {
-      new Extreme({
-        allowRegisterUpdateExisting: true,
-        skipPluginValidation: true
+      bench('extreme-router', () => {
+        new Extreme({
+          allowRegisterUpdateExisting: true,
+          skipPluginValidation: true
+        })
+          .use(param)
+          .use(wildcard)
+          .register(path).handler = callback;
       })
-        .use(param)
-        .use(wildcard)
-        .register(path).handler = callback;
-    });
+    );
   });
 
-  describe(`matching [${complexity}]`, () => {
+  test(`matching [${complexity}]`, async ({ bench }) => {
     /* bench(
       'fast-node-parse',
       () => {
@@ -165,21 +167,14 @@ for (const { path, complexity, validate } of modes) {
       },
       globalBenchConfig
     ); */
-    bench(
-      'fast-node-parse:beta',
-      () => {
+    await bench.compare(
+      bench('fast-node-parse:beta', () => {
         return nodetree.match(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-node-parse:beta [mixed]',
-      () => {
+      }),
+      bench('fast-node-parse:beta [mixed]', () => {
         return mixedtree.match(validate);
-      },
-      globalBenchConfig
-    );
-    /* bench(
+      }),
+      /* bench(
       'fast-path-parse[-runtime]',
       () => {
         return fastPathParseMatchRuntime(validate);
@@ -193,45 +188,31 @@ for (const { path, complexity, validate } of modes) {
       },
       globalBenchConfig
     ); */
-    bench(
-      'hono-smart-match',
-      () => {
+      bench('hono-smart-match', () => {
         return honoSmartRoute.match('GET', validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'hono-trie-match',
-      () => {
+      }),
+      bench('hono-trie-match', () => {
         return honoTrieRoute.match('GET', validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'find-my-way',
-      () => {
+      }),
+      bench('find-my-way', () => {
         return route.find('GET', validate);
-      },
-      globalBenchConfig
-    ); /*
+      }) /*
     bench(
       'wired',
       () => {
         return wire.has('GET', validate);
       },
       globalBenchConfig
-    );*/
-    bench(
-      'extreme-router',
-      () => {
+    );*/,
+      bench('extreme-router', () => {
         return extreme.match(validate);
-      },
+      }),
       globalBenchConfig
     );
   });
 
   // Suite
-  describe(`parse [${complexity}]`, () => {
+  test(`parse [${complexity}]`, async ({ bench }) => {
     /* bench(
       'fast-node-parse',
       () => {
@@ -239,21 +220,14 @@ for (const { path, complexity, validate } of modes) {
       },
       globalBenchConfig
     ); */
-    bench(
-      'fast-node-parse:beta',
-      () => {
+    await bench.compare(
+      bench('fast-node-parse:beta', () => {
         return nodetree.parse(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-node-parse:beta [mixed]',
-      () => {
+      }),
+      bench('fast-node-parse:beta [mixed]', () => {
         return mixedtree.parse(validate);
-      },
-      globalBenchConfig
-    );
-    /*bench(
+      }),
+      /*bench(
       'fast-path-parse[-runtime]',
       () => {
         return fastPathParseParseRuntime(validate);
@@ -267,44 +241,30 @@ for (const { path, complexity, validate } of modes) {
       },
       globalBenchConfig
     );*/
-    bench(
-      'hono-smart-match',
-      () => {
+      bench('hono-smart-match', () => {
         const [res] = honoSmartRoute.match('GET', validate);
         const params = res[0][1];
 
         return params;
-      },
-      globalBenchConfig
-    );
-    bench(
-      'hono-trie-match',
-      () => {
+      }),
+      bench('hono-trie-match', () => {
         const [res] = honoTrieRoute.match('GET', validate);
         const params = res[0][1];
 
         return params;
-      },
-      globalBenchConfig
-    );
-    bench(
-      'find-my-way',
-      () => {
+      }),
+      bench('find-my-way', () => {
         return route.find('GET', validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'extreme-router',
-      () => {
+      }),
+      bench('extreme-router', () => {
         return extreme.match(validate)?.params;
-      },
+      }),
       globalBenchConfig
     );
   });
 
   // Suite
-  describe(`lookup [${complexity}]`, () => {
+  test(`lookup [${complexity}]`, async ({ bench }) => {
     /* bench(
       'fast-node-parse',
       () => {
@@ -312,61 +272,40 @@ for (const { path, complexity, validate } of modes) {
       },
       globalBenchConfig
     ); */
-    bench(
-      'fast-node-parse:beta',
-      () => {
+    await bench.compare(
+      bench('fast-node-parse:beta', () => {
         return nodetree.lookup(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-node-parse:beta [mixed]',
-      () => {
+      }),
+      bench('fast-node-parse:beta [mixed]', () => {
         return mixedtree.lookup(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'hono-smart-match',
-      () => {
+      }),
+      bench('hono-smart-match', () => {
         const [res] = honoSmartRoute.match('GET', validate);
         const [callback, params] = res[0];
 
         return callback(params);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'hono-trie-match',
-      () => {
+      }),
+      bench('hono-trie-match', () => {
         const [res] = honoTrieRoute.match('GET', validate);
         const [callback, params] = res[0];
 
         return callback(params);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'find-my-way',
-      () => {
+      }),
+      bench('find-my-way', () => {
         return route.lookup({ method: 'GET', url: validate }, {});
-      },
-      globalBenchConfig
-    );
-    /* bench(
+      }),
+      /* bench(
       'wired',
       () => {
         return wire.lookup('GET', validate)?.();
       },
       globalBenchConfig
     ); */
-    bench(
-      'extreme-router',
-      () => {
+      bench('extreme-router', () => {
         const ematch = extreme.match(validate);
 
         return ematch?.handler(ematch?.params);
-      },
+      }),
       globalBenchConfig
     );
   });
