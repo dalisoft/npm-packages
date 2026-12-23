@@ -3,7 +3,7 @@ import { Node, Router } from 'fast-node-parse';
 import FindMyWay from 'find-my-way';
 import { RegExpRouter } from 'hono/router/reg-exp-router';
 import { TrieRouter } from 'hono/router/trie-router';
-import { bench, describe } from 'vitest';
+import { test } from 'vitest';
 import { FastTree } from '../../fast-tree.ts';
 import { CallbackNode, RootNode } from '../../nodes.js';
 import { Wired } from '../../wired.js';
@@ -52,47 +52,32 @@ const routerBound = router.bind('GET', { normalize: 'raw' });
 const routerParams = {};
 
 // Suite
-describe(`lookup [${complexity}]`, () => {
-  bench('fast-tree', () => fastTree.lookup('GET', validate), config);
-  bench('fast-node-parse', () => root.lookup('GET', validate), config);
-  bench(
-    'fast-node-router',
-    () => routerBound.lookup(validate, routerParams),
-    config
-  );
-  bench(
-    'hono-regex-match',
-    () => {
+test(`lookup [${complexity}]`, async ({ bench }) => {
+  await bench.compare(
+    bench('fast-tree', () => fastTree.lookup('GET', validate)),
+    bench('fast-node-parse', () => root.lookup('GET', validate)),
+    bench('fast-node-router', () => routerBound.lookup(validate, routerParams)),
+    bench('hono-regex-match', () => {
       const [res] = honoRouteRegEx.match('GET', validate);
       const [callback, params] = res[0];
 
       return callback(params);
-    },
-    config
-  );
-  bench(
-    'hono-trie-match',
-    () => {
+    }),
+    bench('hono-trie-match', () => {
       const [res] = honoTrieRoute.match('GET', validate);
       const [callback, params] = res[0];
 
       return callback(params);
-    },
-    config
-  );
-  bench(
-    'find-my-way',
-    () => route.lookup({ method: 'GET', url: validate }, {}),
-    config
-  );
-  bench('wired', () => wire.lookup('GET', validate)(), config);
-  bench(
-    'extreme-router',
-    () => {
+    }),
+    bench('find-my-way', () =>
+      route.lookup({ method: 'GET', url: validate }, {})
+    ),
+    bench('wired', () => wire.lookup('GET', validate)()),
+    bench('extreme-router', () => {
       const { handler: routeHandler, params } = extreme.match(validate);
 
       return routeHandler(params);
-    },
+    }),
     config
   );
 });

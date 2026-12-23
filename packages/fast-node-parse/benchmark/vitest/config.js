@@ -2,7 +2,7 @@
  * DO NOT TOUCH
  * THIS IS TESTING CONSTANT
  */
-/** @type {import('vitest').BenchOptions} */
+/** @type {import('vitest').BenchRunOptions} */
 export const config = {
   iterations: 1_000_000,
   now: process.now,

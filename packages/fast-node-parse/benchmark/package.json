@@ -1,24 +1,20 @@
 {
-  "name": "@nanoexpress/find-route",
+  "name": "fast-node-parse-benchmark",
   "version": "0.0.1",
-  "description": "Router engine for nanoexpress",
+  "description": "Benchmark for fast-node-parse",
   "keywords": [],
   "license": "Apache-2.0",
   "author": "Davlatjon Shavkatov <opensource@dalisoft.uz>",
   "type": "module",
-  "main": "src/engine.ts",
   "scripts": {
     "test": "test"
   },
-  "overrides": {
-    "tinypool": "^2.x"
-  },
   "dependencies": {
-    "extreme-router": "^1.2.0",
+    "extreme-router": "^1.3.0",
     "fast-node-parse": "file:../",
     "fast-path-parse": "file:../../fast-path-parse",
-    "find-my-way": "^9.3.0",
-    "hono": "^4.11.1",
-    "vitest": "^4.0.16"
+    "find-my-way": "^9.10.2",
+    "hono": "^5.0.5",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { test } from 'vitest';
 import { FastTree } from '../../fast-tree.ts';
 import { config, handler } from '../config.js';
 
@@ -15,14 +15,15 @@ fastTree.insert('GET', '/foo/*', {
   descriptor: ({ params }) => handler(params)
 });
 
-describe('fast-tree lookup', () => {
-  bench('static match', () => fastTree.match('GET', '/foo/bar'), config);
-  bench('static lookup', () => fastTree.lookup('GET', '/foo/bar'), config);
-  bench('dynamic lookup', () => fastTree.lookup('GET', '/foo/123'), config);
-  bench(
-    'nested dynamic lookup',
-    () => fastTree.lookup('GET', '/foo/123/user'),
+test('fast-tree lookup', async ({ bench }) => {
+  await bench.compare(
+    bench('static match', () => fastTree.match('GET', '/foo/bar')),
+    bench('static lookup', () => fastTree.lookup('GET', '/foo/bar')),
+    bench('dynamic lookup', () => fastTree.lookup('GET', '/foo/123')),
+    bench('nested dynamic lookup', () =>
+      fastTree.lookup('GET', '/foo/123/user')
+    ),
+    bench('wildcard lookup', () => fastTree.lookup('GET', '/foo/a/b/c')),
     config
   );
-  bench('wildcard lookup', () => fastTree.lookup('GET', '/foo/a/b/c'), config);
 });

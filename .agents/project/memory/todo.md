@@ -20,5 +20,9 @@ and outlives tasks; per-task scratch plans live in `DRAFTS/` (see `core/workflow
 
 ## Recently verified
 
+- [x] PR #1173 (`next`) rebased on `master`; all deps on latest (vitest 5, hono 5, path-to-regexp 9, ws 8,
+  uWebSockets.js v20.72.0, bun 1.5.0). Bench files moved to the Vitest 5 `bench` fixture. Package tests unchanged
+  vs. pre-rebase `next` (fast-node-parse 15 fail, fast-path-parse 58 fail, pre-existing).
+
 - [x] Agent rules installed from the rules library; old `AGENTS.md` and `ARCHITECTURE.md` merged into
   `.agents/project/`.

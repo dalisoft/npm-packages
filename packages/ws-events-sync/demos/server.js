@@ -1,7 +1,7 @@
-import Server from 'ws/lib/websocket-server.js';
+import { WebSocketServer } from 'ws';
 import { Server as WSServerWrap } from '../ws-events-sync.js';
 
-const wsServer = new Server({ host: '0.0.0.0', port: 3001 });
+const wsServer = new WebSocketServer({ host: '0.0.0.0', port: 3001 });
 
 let userId = 0;
 wsServer.on('connection', (client) => {

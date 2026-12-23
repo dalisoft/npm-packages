@@ -3,7 +3,7 @@
 import Extreme, { param, wildcard } from 'extreme-router';
 import { match as pathToRegExpMatch } from 'path-to-regexp';
 import pathToTree from 'path-to-tree';
-import { bench, describe } from 'vitest';
+import { test } from 'vitest';
 import fastPathMatchCompile from '../src/aot/match.js';
 import fastPathParseCompile from '../src/aot/parse.js';
 import fastPathMatch from '../src/runtime/match.js';
@@ -13,12 +13,15 @@ import fastPathParse from '../src/runtime/parse.js';
  * DO NOT TOUCH
  * THIS IS TESTING CONSTANT
  */
-/** @type {import('vitest').BenchOptions} */
+/** @type {import('vitest').BenchRunOptions} */
 const globalBenchConfig = {
   iterations: 1_000_000,
   now: process.now,
   warmupIterations: 1_000
 };
+
+// path-to-regexp v8+ requires named wildcards (`/*name`)
+const toPathToRegExp = (path) => path.replace(/\/\*$/, '/*wildcard');
 
 const modes = [
   {
@@ -48,54 +51,33 @@ for (const { path, complexity, validate } of modes) {
   const aotMatchCompact = fastPathMatchCompile(path, true);
   const runtimeMatch = fastPathMatch(path);
   const runtimeMatchCompact = fastPathMatch(path, true);
-  const $pathToRegExpMatch = pathToRegExpMatch(path);
+  const $pathToRegExpMatch = pathToRegExpMatch(toPathToRegExp(path));
   const extreme = new Extreme();
 
   extreme.use(param).use(wildcard);
 
   extreme.register(path).handler = true;
 
-  describe(`matching [${complexity}]`, () => {
-    bench(
-      'path-to-regexp',
-      () => {
+  test(`matching [${complexity}]`, async ({ bench }) => {
+    await bench.compare(
+      bench('path-to-regexp', () => {
         return $pathToRegExpMatch(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-path-parse[-aot]',
-      () => {
+      }),
+      bench('fast-path-parse[-aot]', () => {
         aotMatch(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-path-parse[-aot]-compact',
-      () => {
+      }),
+      bench('fast-path-parse[-aot]-compact', () => {
         aotMatchCompact(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-path-parse[-runtime]',
-      () => {
+      }),
+      bench('fast-path-parse[-runtime]', () => {
         runtimeMatch(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-path-parse[-runtime]-compact',
-      () => {
+      }),
+      bench('fast-path-parse[-runtime]-compact', () => {
         runtimeMatchCompact(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'extreme-router',
-      () => {
+      }),
+      bench('extreme-router', () => {
         extreme.match(validate);
-      },
+      }),
       globalBenchConfig
     );
   });
@@ -104,59 +86,34 @@ for (const { path, complexity, validate } of modes) {
   const aotParseCompact = fastPathParseCompile(path, true);
   const runtimeParse = fastPathParse(path);
   const runtimeParseCompact = fastPathParse(path, true);
-  const $pathToRegExpParse = pathToRegExpMatch(path);
+  const $pathToRegExpParse = pathToRegExpMatch(toPathToRegExp(path));
   const tree = pathToTree();
   tree.add(path, 2);
 
   // Suite
-  describe(`parse [${complexity}]`, () => {
-    bench(
-      'path-to-regexp',
-      () => {
+  test(`parse [${complexity}]`, async ({ bench }) => {
+    await bench.compare(
+      bench('path-to-regexp', () => {
         $pathToRegExpParse(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-path-parse[-aot]',
-      () => {
+      }),
+      bench('fast-path-parse[-aot]', () => {
         aotParse(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-path-parse[-aot]-compact',
-      () => {
+      }),
+      bench('fast-path-parse[-aot]-compact', () => {
         aotParseCompact(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-path-parse[-runtime]',
-      () => {
+      }),
+      bench('fast-path-parse[-runtime]', () => {
         runtimeParse(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'fast-path-parse[-runtime]-compact',
-      () => {
+      }),
+      bench('fast-path-parse[-runtime]-compact', () => {
         runtimeParseCompact(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'path-to-tree',
-      () => {
+      }),
+      bench('path-to-tree', () => {
         tree.find(validate);
-      },
-      globalBenchConfig
-    );
-    bench(
-      'extreme-router',
-      () => {
+      }),
+      bench('extreme-router', () => {
         const { params } = extreme.match(validate);
-      },
+      }),
       globalBenchConfig
     );
   });

@@ -1,5 +1,5 @@
 import benny from 'benny';
-import pathToRegExp from 'path-to-regexp';
+import { match as pathToRegExpMatch } from 'path-to-regexp';
 import pathToTree from 'path-to-tree';
 import fastPathCompile from '../src/aot/parse.js';
 import fastPathParse from '../src/runtime/parse.js';
@@ -8,7 +8,7 @@ const path = '/user/:id/edit/:page';
 
 const fastPath = fastPathParse(path);
 const fastPath2 = fastPathCompile(path);
-const pathMatches = pathToRegExp.match(path);
+const pathMatches = pathToRegExpMatch(path);
 const tree = pathToTree();
 tree.add(path, 2);
 
