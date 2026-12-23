@@ -4,7 +4,7 @@
 
 I need fast route matching for backend inspired by Radix Tree.
 
-[Full source](./node.js) available. It is basic and works for single route. Need expand functionality for multi-route match.
+[Full source](./node/node.js) available. It is basic and works for single route. Need expand functionality for multi-route match.
 
 ## Requirements
 
