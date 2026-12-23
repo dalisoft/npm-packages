@@ -6,7 +6,7 @@
     "start": "node --experimental-modules index.mjs"
   },
   "dependencies": {
-    "uWebSockets.js": "uNetworking/uWebSockets.js#v16.5.0"
+    "uWebSockets.js": "uNetworking/uWebSockets.js#v20.72.0"
   },
   "engines": {
     "node": ">=12.10"
