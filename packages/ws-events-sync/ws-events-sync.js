@@ -76,7 +76,9 @@ class Server extends WebSocketBase {
       this.runPendingQueue();
     }
 
-    this.ws.on('message', (e) => {
+    this.ws.on('message', (data, isBinary) => {
+      // ws@8 emits text frames as Buffer with an `isBinary` flag
+      const e = isBinary || typeof data === 'string' ? data : data.toString();
       if (typeof e === 'string') {
         if (e === 'ping') {
           return super.pong();
