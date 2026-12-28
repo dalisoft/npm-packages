@@ -34,7 +34,7 @@
     "test": "echo 0"
   },
   "dependencies": {
-    "markdown-it": "^15.1.1",
+    "markdown-it": "^15.2.1",
     "puppeteer": "^26.3.0"
   },
   "engines": {
